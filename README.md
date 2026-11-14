@@ -62,6 +62,27 @@ claude mcp add signdocs \
   -- npx -y @signdocs-brasil/mcp-server
 ```
 
+**n8n (AI Agent + MCP Client Tool)**: point the MCP Client at the hosted
+endpoint (`https://mcp-hml.signdocs.com.br/mcp` or `https://mcp.signdocs.com.br/mcp`),
+transport *HTTP Streamable*, and send your credentials as the headers
+`X-SignDocs-Client-Id` / `X-SignDocs-Client-Secret`.
+
+> **Known n8n issue (seen on n8n 2.47.4): add an Edit Fields node after the Chat Trigger.**
+> When an AI Agent calls a tool, n8n merges the agent's input item into the
+> tool arguments. Behind a *When chat message received* trigger, that item
+> carries `action: "sendMessage"`, and our `create_signing_session` tool has an
+> optional `action` parameter, so when the model leaves `action` out, n8n sends
+> `"sendMessage"` in its place. The call then fails with
+> `path: ["action"], Expected object, received string`, although neither the
+> model nor the MCP Client node's Input panel shows an `action`. Some models
+> then work around it by inventing an `action` object.
+>
+> Workaround: put an **Edit Fields (Set)** node between the Chat Trigger and the
+> AI Agent that keeps only `chatInput` (`{{ $json.chatInput }}`) and `sessionId`
+> (`{{ $json.sessionId }}`), with *Include Other Input Fields* off. The same
+> merge affects any other trigger field whose name matches a tool parameter, so
+> keep the agent's input item down to what the agent actually needs.
+
 ## Tools
 
 | Tool | Action | Safety |
